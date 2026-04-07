@@ -386,3 +386,21 @@ fn square_plus_1(a: number, b: number) -> number = {
     let actual = ast.to_pretty_string();
     assert_str_eq!(actual, expected);
 }
+
+/// Regression test for https://github.com/0xMiden/miden-formatting/issues/4
+///
+/// A deeply nested `Concat` chain would previously overflow the stack
+/// in `Document::has_leading_newline` due to unbounded recursion.
+#[test]
+fn has_leading_newline_deep_concat_does_not_overflow() {
+    use super::document::{self, Document};
+
+    // Build a left-leaning Concat chain deep enough to overflow
+    // the default stack on the recursive implementation (~100k levels).
+    let mut doc = document::nl();
+    for _ in 0..200_000 {
+        doc = doc + Document::Empty;
+    }
+    // Must not stack-overflow
+    assert!(doc.has_leading_newline());
+}

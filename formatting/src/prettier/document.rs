@@ -40,19 +40,27 @@ impl Document {
     ///
     /// This is primarily intended for use by the pretty printer itself, but may be useful to others.
     pub fn has_leading_newline(&self) -> bool {
-        match self {
-            Self::Empty => false,
-            Self::Newline => true,
-            Self::Char('\n' | '\r', _) => true,
-            Self::Char(..) => false,
-            Self::Text(ref text, _) => text.starts_with(['\n', '\r']),
-            Self::Flatten(doc) => doc.has_leading_newline(),
-            Self::Indent(_, doc) => doc.has_leading_newline(),
-            Self::Concat(a, b) if a.is_empty() => b.has_leading_newline(),
-            Self::Concat(a, _) => a.has_leading_newline(),
-            // The choice should always have a single-line option, so we
-            // have to return false here
-            Self::Choice(..) => false,
+        let mut current = self;
+        loop {
+            match current {
+                Self::Empty => return false,
+                Self::Newline => return true,
+                Self::Char('\n' | '\r', _) => return true,
+                Self::Char(..) => return false,
+                Self::Text(ref text, _) => return text.starts_with(['\n', '\r']),
+                Self::Flatten(doc) | Self::Indent(_, doc) => {
+                    current = doc;
+                }
+                Self::Concat(a, b) if a.is_empty() => {
+                    current = b;
+                }
+                Self::Concat(a, _) => {
+                    current = a;
+                }
+                // The choice should always have a single-line option, so we
+                // have to return false here
+                Self::Choice(..) => return false,
+            }
         }
     }
 }
